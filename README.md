@@ -1,2 +1,2 @@
-# cs5700-tcp-nas
-Concurrent TCP-based network-attached storage service (CS 5700 project)
+# Simple Networked File-Storage Service
+Project Title: Design and Implementation of a Concurrent TCP-Based Network Attached Storage System
