@@ -1,4 +1,5 @@
 from socket import *
+import threading
 import json
 import struct
 from pathlib import Path
@@ -7,58 +8,73 @@ import operations
 STORAGE_DIR = Path(__file__).resolve().parent / "storage"
 
 MAX_JSON_SIZE = 65536
+#------------------------------Socket Connection---------------------------------------#
+def serverconnect():
+    #create socket 
+    with socket(AF_INET, SOCK_STREAM) as serverSocket:
+    #BIND 
+        serverSocket.bind(("127.0.0.1", 5000))
+    #listen 
+        serverSocket.listen(5)
+    #------------------------------Server persistence-------------------------------------#
+        while True: 
+            print("NAS server is now listening on port 5000.")
+            print("waiting for incomming connection.....")
+            clientSocket, clientAddress = serverSocket.accept()
+            print("NAS server is now connected to :", clientAddress)
+            thread = threading.Thread(target=handleClientRequest,
+                    args=(clientSocket, ), 
+                    daemon=True,
+                    )
+            thread.start()
+    
 
-#create socket 
-serverSocket = socket(AF_INET, SOCK_STREAM)
+#----------------------------Server handles client Request----------------------------#  
 
-#BIND 
-serverSocket.bind(("127.0.0.1", 5000))
+def handleClientRequest(clientSocket):
+    try:
+        print(
+            f"[WORKER {threading.get_ident()}] "                    # returs the thread ID
+            f"Handling client {clientSocket.getpeername()}"         # returns the connect client's IP address
+            )
+        request = receive_json(clientSocket)                        # convert UTF bytes into python disctionary "string" : "string" 
+        print("message received", request ) 
 
-#listen 
-serverSocket.listen(5)
-print("NAS server is listening on port 5000....")
- 
-#accept 
-clientSocket, clientAddress = serverSocket.accept()
-print("NAS server is now connected to :", clientAddress)
+        if request.get("operation") == "LIST" : 
+            response = operations.list_files(STORAGE_DIR)
 
-# client request format at server side 
+        elif request.get("operation") == "DOWNLOAD":
+            filename = request.get("filename")
+            response = operations.download_file(STORAGE_DIR, filename)
 
-request = receive_json(clientSocket)           # convert UTF bytes into python disctionary "string" : "string" 
-print("message received", request ) 
+        elif request.get("operation") == "UPLOAD":
+            filename = request.get("filename")
+            file_size = request.get("size")
 
-if request.get("operation") == "LIST" : 
-    response = operations.list_files(STORAGE_DIR)
+            response = operations.upload_file(
+                STORAGE_DIR, filename, file_size, clientSocket
+                )
+        else:
+            response = {
+                "status": "ERROR",
+                "code": "UNKNOWN_OPERATION"
+            }
 
-elif request.get("operation") == "DOWNLOAD":
-    filename = request.get("filename")
-    response = operations.download_file(STORAGE_DIR, filename)
+        send_json(clientSocket, response)
 
-elif request.get("operation") == "UPLOAD":
-    filename = request.get("filename")
-    file_size = request.get("size")
-
-    response = operations.upload_file(
-        STORAGE_DIR, filename, file_size, clientSocket
-    )
-else :
-    response = {
-        "status": "ERROR",
-        "code": "UNKNOWN_OPERATION"
-    }
-
-send_json(clientSocket, response)
-
-# sending the file to be download in chunks of 4096 bytes. 
-if request.get("operation") == "DOWNLOAD" and response.get("status") == "SUCCESS":
-    file_path = STORAGE_DIR / filename
-    with open(file_path, "rb") as file: 
-        while True:
-            chunk = file.read(4096)
+#----------------- Server download logic for larger file download----------------------#  
+        if request.get("operation") == "DOWNLOAD" and response.get("status") == "SUCCESS":
+            file_path = STORAGE_DIR / filename
+            with open(file_path, "rb") as file: 
+                while True:
+                    chunk = file.read(4096)
         
-            if not chunk: 
-                break
-            clientSocket.sendall(chunk)
-#close
-clientSocket.close()
-serverSocket.close()
+                    if not chunk: 
+                        break
+                    clientSocket.sendall(chunk)
+    finally:
+        clientSocket.close()
+        print(f"[DISCONNECTED]{clientSocket} disconnected")
+
+if __name__ == "__main__":
+    serverconnect()
