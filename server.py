@@ -3,7 +3,9 @@ import json
 import struct
 from pathlib import Path
 from protocol import send_json, receive_json
+import operations
 STORAGE_DIR = Path(__file__).resolve().parent / "storage"
+
 MAX_JSON_SIZE = 65536
 
 #create socket 
@@ -26,21 +28,37 @@ request = receive_json(clientSocket)           # convert UTF bytes into python d
 print("message received", request ) 
 
 if request.get("operation") == "LIST" : 
-    files = [
-        path.name
-        for path in STORAGE_DIR.iterdir()
-        if path.is_file()
-    ]
-    response = {
-        "status": "SUCCESS", 
-        "files" : files
-    }
+    response = operations.list_files(STORAGE_DIR)
+
+elif request.get("operation") == "DOWNLOAD":
+    filename = request.get("filename")
+    response = operations.download_file(STORAGE_DIR, filename)
+
+elif request.get("operation") == "UPLOAD":
+    filename = request.get("filename")
+    file_size = request.get("size")
+
+    response = operations.upload_file(
+        STORAGE_DIR, filename, file_size, clientSocket
+    )
 else :
     response = {
         "status": "ERROR",
         "code": "UNKNOWN_OPERATION"
     }
+
 send_json(clientSocket, response)
+
+# sending the file to be download in chunks of 4096 bytes. 
+if request.get("operation") == "DOWNLOAD" and response.get("status") == "SUCCESS":
+    file_path = STORAGE_DIR / filename
+    with open(file_path, "rb") as file: 
+        while True:
+            chunk = file.read(4096)
+        
+            if not chunk: 
+                break
+            clientSocket.sendall(chunk)
 #close
 clientSocket.close()
 serverSocket.close()

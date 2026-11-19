@@ -1,0 +1,4 @@
+Why spaces are preferred here:
+= (Assignment): PEP 8 recommends one space before and after = when assigning a variable.
+/ (Path joining): Even though / joins file paths on a Path object, Python treats it as a binary operator (just like + or - in math), so adding spaces around it makes it clear where one variable ends and the next begins.
+(Note: If you use an auto-formatter like Black or Ruff, it will automatically format it with spaces as file_path = storage_dir / filename.)
