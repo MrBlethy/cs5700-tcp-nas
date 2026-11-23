@@ -17,16 +17,19 @@ def serverconnect():
     #listen 
         serverSocket.listen(5)
     #------------------------------Server persistence-------------------------------------#
-        while True: 
-            print("NAS server is now listening on port 5000.")
-            print("waiting for incomming connection.....")
-            clientSocket, clientAddress = serverSocket.accept()
-            print("NAS server is now connected to :", clientAddress)
-            thread = threading.Thread(target=handleClientRequest,
+        try:
+            while True: 
+                print("NAS server is now listening on port 5000.")
+                print("waiting for incomming connection.....")
+                clientSocket, clientAddress = serverSocket.accept()
+                print("NAS server is now connected to :", clientAddress)
+                thread = threading.Thread(target=handleClientRequest,
                     args=(clientSocket, ), 
                     daemon=True,
                     )
-            thread.start()
+                thread.start()
+        except KeyboardInterrupt:  
+            print("\n[SHUTDOWN] NAS server stopped")
     
 
 #----------------------------Server handles client Request----------------------------#  

@@ -7,31 +7,52 @@ from pathlib import Path
 DOWNLOAD_DIR = Path(__file__).resolve().parent / "downloads"
 DOWNLOAD_DIR.mkdir(exist_ok=True)
 
-#create socket
-clientSocket = socket(AF_INET, SOCK_STREAM)
+def execute_request(request):
+    
+    if (request.get("operation") == "UPLOAD"):
+        file_path = Path(request["filename"]).expanduser().resolve()
+        
+        if not file_path.is_file():
+            raise FileNotFoundError(f"File not found: {file_path}")
+        request["filename"] = file_path.name
+        request["size"] = file_path.stat().st_size
+    
+    clientSocket = None
 
-#connect 
-clientSocket.connect(("127.0.0.1", 5000))
-print("connected to NAS server")
+    try: 
+        #create socket
+        clientSocket = socket(AF_INET, SOCK_STREAM)
 
-#request format
+        #connect 
+        clientSocket.connect(("127.0.0.1", 5000))
+        print("connected to NAS server")
  
-request = {"operation": "LIST"} # left here for testing purposes
-#request = {"operation": "DOWNLOAD", "filename": "test.txt"}
+        protocol.send_json(clientSocket, request)
 
-# for testing
-#file_path = DOWNLOAD_DIR / "test.txt"
-#request = {"operation": "UPLOAD", "filename": "uploaded_test.txt", "size": file_path.stat().st_size}
+        #server response 
 
-protocol.send_json(clientSocket, request)
+        response = protocol.receive_json(clientSocket)
+        print("NAS server response: ", response)
+    
+        #Request processing
+        if request.get("operation") == "LIST":
+            if response.get("status", "").lower() == "success":
+                print("Files available:", response.get("files", []))
 
-#server response 
+        elif request.get("operation") == "DOWNLOAD":
+            if response.get("status", "").lower() == "success":
+                download_file(clientSocket, response)
 
-response = protocol.receive_json(clientSocket)
-print("NAS server response: ", response)
+        elif request.get("operation") == "UPLOAD":
+            if response.get("status", "").lower() == "ready":
+                upload_file(clientSocket, file_path)
+    
+    finally:
+        #close
+        clientSocket.close()
 
-# Downloads
-if request.get("operation") == "DOWNLOAD" and response.get("status") == "SUCCESS":
+# Download
+def download_file(clientSocket, response):
 
     filename = response["filename"]
     file_size = response["size"]
@@ -49,19 +70,18 @@ if request.get("operation") == "DOWNLOAD" and response.get("status") == "SUCCESS
     print("Download completed:", file_path)
 
 # Uploads
-if request.get("operation") == "UPLOAD" and response.get("status") == "READY":
+def upload_file(clientSocket, file_path):
 
-    with open(file_path, "rb") as file:
-        while True:
-            chunk = file.read(4096)
+        with open(file_path, "rb") as file:
+            while True:
+                chunk = file.read(4096)
 
-            if not chunk:
-                break
+                if not chunk:
+                    break
 
-            clientSocket.sendall(chunk)
+                clientSocket.sendall(chunk)
 
-    response = protocol.receive_json(clientSocket)
-    print("Upload completed:", response)
+        response = protocol.receive_json(clientSocket)
+        print("Upload completed:", response)
 
-#close
-clientSocket.close()
+
