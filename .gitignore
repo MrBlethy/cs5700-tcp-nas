@@ -1,0 +1,12 @@
+# Python generated files
+__pycache__/
+*.pyc
+
+# Downloaded files and large test datasets
+downloads/
+storage/sample-data/
+storage/failure_test.mp3
+storage/failure_test.bin
+
+# Keep benchmark measurements and graph
+!result/

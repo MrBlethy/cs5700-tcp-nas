@@ -28,7 +28,6 @@ def execute_request(request):
         print("connected to NAS server")
  
         protocol.send_json(clientSocket, request)
-
         #server response 
 
         response = protocol.receive_json(clientSocket)
@@ -42,11 +41,12 @@ def execute_request(request):
         elif request.get("operation") == "DOWNLOAD":
             if response.get("status", "").lower() == "success":
                 download_file(clientSocket, response)
-
         elif request.get("operation") == "UPLOAD":
             if response.get("status", "").lower() == "ready":
                 upload_file(clientSocket, file_path)
-    
+       
+        return response
+ 
     finally:
         #close
         clientSocket.close()
