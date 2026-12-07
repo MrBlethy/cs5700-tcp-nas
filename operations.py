@@ -2,6 +2,7 @@ from pathlib import Path
 import protocol
 STORAGE_DIR = Path(__file__).resolve().parent / "storage"
 
+#------------------------------------------------ LIST ------------------------------------------------------------#
 def list_files(storage_dir):
     files = [path.name 
             for path in  storage_dir.iterdir()
@@ -12,6 +13,7 @@ def list_files(storage_dir):
         "files": files 
         }
 
+#------------------------------------------------ DOWNLOAD --------------------------------------------------------#
 def download_file(storage_dir, filename):
 
     # Validate the requested filename
@@ -40,6 +42,7 @@ def download_file(storage_dir, filename):
         "size": file_size
     }
 
+#-------------------------------------------- UPLOAD ------------------------------------------------------------#
 def upload_file(storage_dir, filename, file_size, clientSocket):
 
     if (not isinstance(filename, str)

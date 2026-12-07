@@ -35,49 +35,54 @@ def serverconnect():
 #----------------------------Server handles client Request----------------------------#  
 
 def handleClientRequest(clientSocket):
-    try:
+    with clientSocket:
         print(
             f"[WORKER {threading.get_ident()}] "                    # returs the thread ID
             f"Handling client {clientSocket.getpeername()}"         # returns the connect client's IP address
             )
-        request = receive_json(clientSocket)                        # convert UTF bytes into python disctionary "string" : "string" 
-        print("message received", request ) 
+#------------------- Recieves Json request ( the deserialized python object from client-----------#
+        while True:
+            try:
+                request = receive_json(clientSocket)
+                print("message received", request )
+            except EOFError:
+                break
+#---------------------------Process Client Operations Requests ----------------------#
+            try:
+                if request.get("operation") == "LIST" : 
+                    response = operations.list_files(STORAGE_DIR)
 
-        if request.get("operation") == "LIST" : 
-            response = operations.list_files(STORAGE_DIR)
+                elif request.get("operation") == "DOWNLOAD":
+                    filename = request.get("filename")
+                    response = operations.download_file(STORAGE_DIR, filename)
+        
+                elif request.get("operation") == "UPLOAD":
+                    filename = request.get("filename")
+                    file_size = request.get("size")
+                    response = operations.upload_file(
+                        STORAGE_DIR, filename, file_size, clientSocket)
+                else:
+                    response = {
+                        "status": "ERROR",
+                        "code": "UNKNOWN_OPERATION"
+                     }
 
-        elif request.get("operation") == "DOWNLOAD":
-            filename = request.get("filename")
-            response = operations.download_file(STORAGE_DIR, filename)
-
-        elif request.get("operation") == "UPLOAD":
-            filename = request.get("filename")
-            file_size = request.get("size")
-
-            response = operations.upload_file(
-                STORAGE_DIR, filename, file_size, clientSocket
-                )
-        else:
-            response = {
-                "status": "ERROR",
-                "code": "UNKNOWN_OPERATION"
-            }
-
-        send_json(clientSocket, response)
+                send_json(clientSocket, response)
 
 #----------------- Server download logic for larger file download----------------------#  
-        if request.get("operation") == "DOWNLOAD" and response.get("status") == "SUCCESS":
-            file_path = STORAGE_DIR / filename
-            with open(file_path, "rb") as file: 
-                while True:
-                    chunk = file.read(4096)
+                if request.get("operation") == "DOWNLOAD" and response.get("status") == "SUCCESS":
+                    file_path = STORAGE_DIR / filename
+                    with open(file_path, "rb") as file: 
+                        while True:
+                            chunk = file.read(4096)
         
-                    if not chunk: 
-                        break
-                    clientSocket.sendall(chunk)
-    finally:
-        clientSocket.close()
-        print(f"[DISCONNECTED]{clientSocket} disconnected")
+                            if not chunk: 
+                                break
+                            clientSocket.sendall(chunk)
+            except ConnectionError as e:
+                print("COnnection interrupted\n")    
+                break
+        print(f"[DISCONNECTED]{clientSocket} disconnected\n")
 
 if __name__ == "__main__":
     serverconnect()

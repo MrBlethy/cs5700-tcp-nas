@@ -26,9 +26,10 @@ def main():
 
         request["filename"] = args.filename
 
-    # Delegate request processing to client.py
-    client.execute_request(request)
+    # Ensure the client starts the clientSocket before running request execution 
+    with client.clientconnect() as clientSocket:
+        client.execute_request(clientSocket, request)
+    
 
-
-if __name__ == "__main__":
+if __name__=="__main__":
     main()
