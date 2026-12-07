@@ -121,9 +121,11 @@ Check the scripts' input paths before plotting new results. Preserve the origina
 
 Open the supplied captures in Wireshark: `baseline_control.pcapng`, `Latency_50ms_sample.pcapng`, and `packet_loss_5percent_sample.pcapng`. To collect new captures, select interface `lo` and use capture filter `tcp port 5000`.
 
-## Technical report
+## Technical Report
 
-See the accompanying final technical report for experimental results, protocol diagrams, Wireshark analysis, the persistent TCP improvement, and research limitations.
+The complete system design, experimental methodology,
+network analysis, and performance evaluation are
+documented in the final technical report.
 
-This is an educational prototype. Automatic reconnection and interrupted-transfer resumption are not implemented.
+[Read the Technical Report](docs/CS5700_Final_Technical_Report.pdf)
 
